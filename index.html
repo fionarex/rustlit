@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0b1220" />
+    <title>Rustlit</title>
+  </head>
+  <body>
+    <div id="app">
+      <header class="topbar">
+        <div class="brand" aria-label="Rustlit workspace">
+          <span class="brand-mark">r</span>
+          <span>rustlit</span>
+        </div>
+
+        <div class="topbar-actions">
+          <span id="save-status" class="save-status" role="status">ready</span>
+          <button id="new-project" class="icon-button" type="button">New project</button>
+          <button id="share-project" class="icon-button" type="button">Copy link</button>
+          <button id="run-btn" class="run-button" type="button">Run</button>
+        </div>
+      </header>
+
+      <main class="demo-shell">
+        <section class="editor-panel" aria-label="JavaScript code editor">
+          <div class="panel-header">
+            <span class="panel-label">main.js</span>
+            <span id="cursor-position" class="cursor-position">Ln 1, Col 1</span>
+          </div>
+          <div id="code-editor" class="code-editor" aria-label="JavaScript code editor"></div>
+        </section>
+
+        <aside class="output-panel" aria-label="Program output">
+          <div class="panel-header output-header">
+            <span class="panel-label">Console</span>
+            <button id="clear-output" class="icon-button" type="button" aria-label="Clear output" title="Clear output">
+              Clear
+            </button>
+          </div>
+          <div id="output-content" class="output-content" aria-live="polite">
+            <p class="output-hint">Run the demo to see output.</p>
+          </div>
+          <iframe id="code-sandbox" title="JavaScript runtime" sandbox="allow-scripts" hidden></iframe>
+        </aside>
+      </main>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
