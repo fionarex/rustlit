@@ -3,47 +3,88 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0b1220" />
+    <meta name="theme-color" content="#0d1117" />
     <title>Rustlit</title>
   </head>
   <body>
     <div id="app">
       <header class="topbar">
-        <div class="brand" aria-label="Rustlit workspace">
-          <span class="brand-mark">r</span>
-          <span>rustlit</span>
+        <div class="topbar-left">
+          <div class="brand" aria-label="Rustlit">
+            <span class="brand-mark">R</span>
+            <span class="brand-name">rustlit</span>
+          </div>
+          <span class="divider" aria-hidden="true"></span>
+          <span class="project-name">untitled-project</span>
+          <span id="save-status" class="save-status" role="status">Ready</span>
         </div>
 
         <div class="topbar-actions">
-          <span id="save-status" class="save-status" role="status">ready</span>
-          <button id="new-project" class="icon-button" type="button">New project</button>
-          <button id="share-project" class="icon-button" type="button">Copy link</button>
-          <button id="run-btn" class="run-button" type="button">Run</button>
+          <button id="new-project" class="ghost-button" type="button">
+            New project
+          </button>
+          <button id="share-project" class="ghost-button" type="button">
+            Copy link
+          </button>
+          <button id="run-btn" class="run-button" type="button">
+            <span class="run-icon" aria-hidden="true"></span>Run
+          </button>
         </div>
       </header>
 
-      <main class="demo-shell">
-        <section class="editor-panel" aria-label="JavaScript code editor">
-          <div class="panel-header">
-            <span class="panel-label">main.js</span>
-            <span id="cursor-position" class="cursor-position">Ln 1, Col 1</span>
-          </div>
-          <div id="code-editor" class="code-editor" aria-label="JavaScript code editor"></div>
-        </section>
-
-        <aside class="output-panel" aria-label="Program output">
-          <div class="panel-header output-header">
-            <span class="panel-label">Console</span>
-            <button id="clear-output" class="icon-button" type="button" aria-label="Clear output" title="Clear output">
-              Clear
-            </button>
-          </div>
-          <div id="output-content" class="output-content" aria-live="polite">
-            <p class="output-hint">Run the demo to see output.</p>
-          </div>
-          <iframe id="code-sandbox" title="JavaScript runtime" sandbox="allow-scripts" hidden></iframe>
+      <main class="workspace">
+        <aside class="sidebar" aria-label="File explorer">
+          <div class="sidebar-header">Files</div>
+          <ul class="file-list">
+            <li class="file active">
+              <span class="file-badge js">JS</span>main.js
+            </li>
+          </ul>
         </aside>
+
+        <section class="main-area">
+          <div class="editor-panel">
+            <div class="tab-bar">
+              <div class="tab active">
+                <span class="file-badge js">JS</span>main.js
+              </div>
+            </div>
+            <div
+              id="code-editor"
+              class="code-editor"
+              aria-label="Code editor"
+            ></div>
+          </div>
+
+          <div class="terminal-panel" aria-label="Program output">
+            <div class="terminal-header">
+              <span class="terminal-title">Console</span>
+              <button
+                id="clear-output"
+                class="ghost-button small"
+                type="button"
+                title="Clear output"
+              >
+                Clear
+              </button>
+            </div>
+            <div id="output-content" class="output-content" aria-live="polite">
+              <p class="output-hint">Press Run to see output here.</p>
+            </div>
+            <iframe
+              id="code-sandbox"
+              title="JavaScript runtime"
+              sandbox="allow-scripts"
+              hidden
+            ></iframe>
+          </div>
+        </section>
       </main>
+
+      <footer class="statusbar">
+        <span>JavaScript</span>
+        <span id="cursor-position">Ln 1, Col 1</span>
+      </footer>
     </div>
 
     <script type="module" src="/src/main.js"></script>

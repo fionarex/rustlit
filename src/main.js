@@ -3,6 +3,7 @@ import { io } from "socket.io-client";
 import { basicSetup, EditorView } from "codemirror";
 import { Compartment } from "@codemirror/state";
 import { javascript } from "@codemirror/lang-javascript"; //when we switch to rust import { rust } from "@codemirror/lang-rust";
+import { oneDark } from "@codemirror/theme-one-dark";
 
 let socket;
 let projectId;
@@ -18,6 +19,7 @@ const editor = new EditorView({
   extensions: [
     basicSetup,
     javascript(), //when we switch to rust use rust()
+    oneDark,
     EditorView.lineWrapping,
     editable.of(EditorView.editable.of(false)),
     EditorView.updateListener.of((update) => {
