@@ -2,6 +2,7 @@ import "./style.css";
 import { io } from "socket.io-client";
 import { basicSetup, EditorView } from "codemirror";
 import { Compartment } from "@codemirror/state";
+import { javascript } from "@codemirror/lang-javascript"; //when we switch to rust import { rust } from "@codemirror/lang-rust";
 
 let socket;
 let projectId;
@@ -16,6 +17,7 @@ const editor = new EditorView({
   doc: "",
   extensions: [
     basicSetup,
+    javascript(), //when we switch to rust use rust()
     EditorView.lineWrapping,
     editable.of(EditorView.editable.of(false)),
     EditorView.updateListener.of((update) => {
@@ -49,7 +51,9 @@ function connectToProject(id) {
   socket.on("code-update", (code) => {
     if (code === editor.state.doc.toString()) return;
     applyingRemoteChange = true;
-    editor.dispatch({ changes: { from: 0, to: editor.state.doc.length, insert: code } });
+    editor.dispatch({
+      changes: { from: 0, to: editor.state.doc.length, insert: code },
+    });
     applyingRemoteChange = false;
     saveStatus.textContent = "Updated by a collaborator";
   });
@@ -74,7 +78,9 @@ async function createProject() {
   window.location.assign(`/p/${project.id}`);
 }
 
-const projectMatch = window.location.pathname.match(/^\/p\/([a-f0-9]{48})\/?$/);
+const projectMatch = window.location.pathname.match(
+  /^\/p\/([A-Za-z0-9_-]{21})\/?$/,
+);
 if (projectMatch) {
   connectToProject(projectMatch[1]);
 } else {
@@ -91,18 +97,20 @@ document.getElementById("new-project").addEventListener("click", () => {
     saveStatus.textContent = "Could not create project";
   });
 });
-document.getElementById("share-project").addEventListener("click", async (event) => {
-  if (!projectId) return;
-  try {
-    await navigator.clipboard.writeText(window.location.href);
-    event.currentTarget.textContent = "Copied";
-    window.setTimeout(() => {
-      event.currentTarget.textContent = "Copy link";
-    }, 1500);
-  } catch {
-    saveStatus.textContent = "Clipboard unavailable";
-  }
-});
+document
+  .getElementById("share-project")
+  .addEventListener("click", async (event) => {
+    if (!projectId) return;
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      event.currentTarget.textContent = "Copied";
+      window.setTimeout(() => {
+        event.currentTarget.textContent = "Copy link";
+      }, 1500);
+    } catch {
+      saveStatus.textContent = "Clipboard unavailable";
+    }
+  });
 document.getElementById("clear-output").addEventListener("click", () => {
   outputContent.replaceChildren();
 });
@@ -118,7 +126,8 @@ function scheduleSave() {
 function updateCursorPosition() {
   const { from } = editor.state.selection.main;
   const line = editor.state.doc.lineAt(from);
-  document.getElementById("cursor-position").textContent = `Ln ${line.number}, Col ${from - line.from + 1}`;
+  document.getElementById("cursor-position").textContent =
+    `Ln ${line.number}, Col ${from - line.from + 1}`;
 }
 
 function runCode() {
@@ -148,7 +157,10 @@ function runCode() {
 window.addEventListener("message", (event) => {
   if (event.source !== sandbox.contentWindow || !event.data) return;
   if (event.data.type === "ready") {
-    sandbox.contentWindow.postMessage({ type: "run", code: editor.state.doc.toString() }, "*");
+    sandbox.contentWindow.postMessage(
+      { type: "run", code: editor.state.doc.toString() },
+      "*",
+    );
   } else if (event.data.type === "console") {
     const text = event.data.values.map(formatValue).join(" ");
     appendOutput(text, event.data.method);
