@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0d1117" />
+    <title>Rustlit</title>
+  </head>
+  <body>
+    <div id="app">
+      <header class="topbar">
+        <div class="topbar-left">
+          <a class="brand" href="/" aria-label="Rustlit: my projects">
+            <span class="brand-mark">R</span>
+            <span class="brand-name">rustlit</span>
+          </a>
+          <span class="divider" aria-hidden="true"></span>
+          <input
+            id="project-name"
+            class="project-name"
+            type="text"
+            maxlength="64"
+            aria-label="Project name"
+            spellcheck="false"
+            readonly
+          />
+          <span id="save-status" class="save-status" role="status">Ready</span>
+        </div>
+
+        <div class="topbar-actions">
+          <span id="user-name" class="user-name"></span>
+          <a class="ghost-button" href="/">Projects</a>
+          <button id="new-project" class="ghost-button" type="button">
+            New project
+          </button>
+          <button id="share-project" class="ghost-button" type="button">
+            Copy link
+          </button>
+          <button id="logout" class="ghost-button" type="button">
+            Log out
+          </button>
+          <button id="run-btn" class="run-button" type="button">
+            <span class="run-icon" aria-hidden="true"></span
+            ><span id="run-label">Run</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <aside class="sidebar" aria-label="File explorer">
+          <div class="sidebar-header">Files</div>
+          <ul class="file-list">
+            <li class="file active">
+              <span class="file-badge rs">RS</span>main.rs
+            </li>
+          </ul>
+        </aside>
+
+        <section class="main-area">
+          <div class="editor-panel">
+            <div class="tab-bar">
+              <div class="tab active">
+                <span class="file-badge rs">RS</span>main.rs
+              </div>
+            </div>
+            <div
+              id="code-editor"
+              class="code-editor"
+              aria-label="Code editor"
+            ></div>
+          </div>
+
+          <div class="terminal-panel" aria-label="Terminal">
+            <div class="terminal-header">
+              <span class="terminal-title">Terminal</span>
+              <button
+                id="clear-output"
+                class="ghost-button small"
+                type="button"
+                title="Clear terminal"
+              >
+                Clear
+              </button>
+            </div>
+            <div id="terminal" class="terminal"></div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="statusbar">
+        <span>Rust</span>
+        <span id="cursor-position">Ln 1, Col 1</span>
+      </footer>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,48 @@
+services:
+  runner:
+    build: ./runner
+    image: rustlit-runner:latest
+    entrypoint: ["true"]
+    restart: "no"
+    network_mode: none
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      runner:
+        condition: service_completed_successfully
+    environment:
+      RUNNER_IMAGE: rustlit-runner:latest
+      RUNNER_RUNTIME: ${RUNNER_RUNTIME:-}
+      RUNNER_MEMORY_MB: ${RUNNER_MEMORY_MB:-512}
+      RUNNER_CPUS: ${RUNNER_CPUS:-1}
+      RUNNER_TIMEOUT_SECONDS: ${RUNNER_TIMEOUT_SECONDS:-300}
+      RUNNER_MAX_CONCURRENT: ${RUNNER_MAX_CONCURRENT:-4}
+      RUN_COOLDOWN_SECONDS: ${RUN_COOLDOWN_SECONDS:-4}
+    group_add:
+      - "${DOCKER_GID:?Set DOCKER_GID in .env (run: getent group docker | cut -d: -f3)}"
+    volumes:
+      - rustlit-data:/data
+      - /var/run/docker.sock:/var/run/docker.sock
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      - app
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  rustlit-data:
+  caddy-data:
+  caddy-config:

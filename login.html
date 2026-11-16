@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0d1117" />
+    <title>Sign in - Rustlit</title>
+  </head>
+  <body>
+    <main class="auth-page">
+      <div class="auth-card">
+        <div class="brand auth-brand" aria-label="Rustlit">
+          <span class="brand-mark">R</span>
+          <span class="brand-name">rustlit</span>
+        </div>
+
+        <div class="auth-tabs" role="tablist">
+          <button id="tab-login" class="auth-tab active" type="button" role="tab" aria-selected="true">
+            Sign in
+          </button>
+          <button id="tab-register" class="auth-tab" type="button" role="tab" aria-selected="false">
+            Create account
+          </button>
+        </div>
+
+        <form id="auth-form" class="auth-form" novalidate>
+          <label class="auth-field">
+            <span>Username</span>
+            <input
+              id="username"
+              name="username"
+              type="text"
+              autocomplete="username"
+              autocapitalize="off"
+              spellcheck="false"
+              required
+              minlength="3"
+              maxlength="32"
+            />
+          </label>
+          <label class="auth-field">
+            <span>Password</span>
+            <input
+              id="password"
+              name="password"
+              type="password"
+              autocomplete="current-password"
+              required
+              minlength="8"
+              maxlength="256"
+            />
+          </label>
+          <p id="auth-hint" class="auth-hint" hidden>
+            3-32 characters (letters, numbers, _ or -). Password at least 8 characters.
+          </p>
+          <p id="auth-error" class="auth-error" role="alert" hidden></p>
+          <button id="auth-submit" class="run-button auth-submit" type="submit">
+            Sign in
+          </button>
+        </form>
+      </div>
+    </main>
+
+    <script type="module" src="/src/login.js"></script>
+  </body>
+</html>

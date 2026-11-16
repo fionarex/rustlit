@@ -4,89 +4,59 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#0d1117" />
-    <title>Rustlit</title>
+    <title>My projects - Rustlit</title>
   </head>
   <body>
-    <div id="app">
+    <div class="dashboard">
       <header class="topbar">
         <div class="topbar-left">
-          <div class="brand" aria-label="Rustlit">
+          <a class="brand" href="/" aria-label="Rustlit: my projects">
             <span class="brand-mark">R</span>
             <span class="brand-name">rustlit</span>
-          </div>
-          <span class="divider" aria-hidden="true"></span>
-          <span class="project-name">untitled-project</span>
-          <span id="save-status" class="save-status" role="status">Ready</span>
+          </a>
         </div>
-
         <div class="topbar-actions">
-          <button id="new-project" class="ghost-button" type="button">
-            New project
-          </button>
-          <button id="share-project" class="ghost-button" type="button">
-            Copy link
-          </button>
-          <button id="run-btn" class="run-button" type="button">
-            <span class="run-icon" aria-hidden="true"></span>Run
-          </button>
+          <span id="user-name" class="user-name"></span>
+          <button id="logout" class="ghost-button" type="button">Log out</button>
         </div>
       </header>
 
-      <main class="workspace">
-        <aside class="sidebar" aria-label="File explorer">
-          <div class="sidebar-header">Files</div>
-          <ul class="file-list">
-            <li class="file active">
-              <span class="file-badge js">JS</span>main.js
-            </li>
-          </ul>
-        </aside>
+      <main class="dashboard-main">
+        <div class="dashboard-heading">
+          <h1>My projects</h1>
+          <button id="new-project" class="run-button" type="button">
+            New project
+          </button>
+        </div>
 
-        <section class="main-area">
-          <div class="editor-panel">
-            <div class="tab-bar">
-              <div class="tab active">
-                <span class="file-badge js">JS</span>main.js
-              </div>
-            </div>
-            <div
-              id="code-editor"
-              class="code-editor"
-              aria-label="Code editor"
-            ></div>
-          </div>
+        <div class="dashboard-toolbar">
+          <input
+            id="search"
+            class="dashboard-search"
+            type="search"
+            placeholder="Search projects"
+            aria-label="Search projects by name or code"
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <label class="dashboard-sort">
+            <span>Sort by</span>
+            <select id="sort">
+              <option value="updated">Last edited</option>
+              <option value="created-desc">Newest</option>
+              <option value="created-asc">Oldest</option>
+              <option value="name-asc">Name (A–Z)</option>
+              <option value="name-desc">Name (Z–A)</option>
+            </select>
+          </label>
+        </div>
 
-          <div class="terminal-panel" aria-label="Program output">
-            <div class="terminal-header">
-              <span class="terminal-title">Console</span>
-              <button
-                id="clear-output"
-                class="ghost-button small"
-                type="button"
-                title="Clear output"
-              >
-                Clear
-              </button>
-            </div>
-            <div id="output-content" class="output-content" aria-live="polite">
-              <p class="output-hint">Press Run to see output here.</p>
-            </div>
-            <iframe
-              id="code-sandbox"
-              title="JavaScript runtime"
-              sandbox="allow-scripts"
-              hidden
-            ></iframe>
-          </div>
-        </section>
+        <p id="project-count" class="project-count" role="status"></p>
+        <ul id="project-list" class="project-list"></ul>
+        <div id="empty-state" class="empty-state" hidden></div>
       </main>
-
-      <footer class="statusbar">
-        <span>JavaScript</span>
-        <span id="cursor-position">Ln 1, Col 1</span>
-      </footer>
     </div>
 
-    <script type="module" src="/src/main.js"></script>
+    <script type="module" src="/src/projects.js"></script>
   </body>
 </html>

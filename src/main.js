@@ -1,24 +1,30 @@
 import "./style.css";
+import "@xterm/xterm/css/xterm.css";
 import { io } from "socket.io-client";
 import { basicSetup, EditorView } from "codemirror";
 import { Compartment } from "@codemirror/state";
-import { javascript } from "@codemirror/lang-javascript"; //when we switch to rust import { rust } from "@codemirror/lang-rust";
+import { rust } from "@codemirror/lang-rust";
 import { oneDark } from "@codemirror/theme-one-dark";
+import { Terminal } from "@xterm/xterm";
+import { FitAddon } from "@xterm/addon-fit";
+import { WebLinksAddon } from "@xterm/addon-web-links";
 
 let socket;
 let projectId;
 const saveStatus = document.getElementById("save-status");
-const outputContent = document.getElementById("output-content");
-const sandbox = document.getElementById("code-sandbox");
+const runButton = document.getElementById("run-btn");
+const runLabel = document.getElementById("run-label");
+const projectName = document.getElementById("project-name");
 const editable = new Compartment();
 let applyingRemoteChange = false;
 let saveTimer;
+let runState = "idle";
 
 const editor = new EditorView({
   doc: "",
   extensions: [
     basicSetup,
-    javascript(), //when we switch to rust use rust()
+    rust(),
     oneDark,
     EditorView.lineWrapping,
     editable.of(EditorView.editable.of(false)),
@@ -33,6 +39,70 @@ const editor = new EditorView({
   parent: document.getElementById("code-editor"),
 });
 
+const terminal = new Terminal({
+  cursorBlink: true,
+  convertEol: false,
+  fontFamily:
+    '"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace',
+  fontSize: 13,
+  lineHeight: 1.25,
+  scrollback: 5000,
+  theme: {
+    background: "#0d1117",
+    foreground: "#c9d4e0",
+    cursor: "#f97316",
+    cursorAccent: "#0d1117",
+    selectionBackground: "#264f78",
+    black: "#484f58",
+    red: "#ff7b72",
+    green: "#3fb950",
+    yellow: "#d29922",
+    blue: "#58a6ff",
+    magenta: "#bc8cff",
+    cyan: "#39c5cf",
+    white: "#b1bac4",
+    brightBlack: "#6e7681",
+    brightRed: "#ffa198",
+    brightGreen: "#56d364",
+    brightYellow: "#e3b341",
+    brightBlue: "#79c0ff",
+    brightMagenta: "#d2a8ff",
+    brightCyan: "#56d4dd",
+    brightWhite: "#f0f6fc",
+  },
+});
+const fitAddon = new FitAddon();
+terminal.loadAddon(fitAddon);
+terminal.loadAddon(new WebLinksAddon());
+terminal.open(document.getElementById("terminal"));
+fitAddon.fit();
+printSystem("Press Run (Ctrl+Enter) to compile and run main.rs.");
+
+new ResizeObserver(() => {
+  fitAddon.fit();
+}).observe(document.getElementById("terminal"));
+
+terminal.onResize(({ cols, rows }) => {
+  if (runState === "running") socket?.emit("run-resize", { cols, rows });
+});
+
+terminal.onData((data) => {
+  if (runState === "running") socket?.emit("run-input", data);
+});
+
+function printSystem(text) {
+  terminal.write(`\x1b[2m${text}\x1b[0m\r\n`);
+}
+
+function setRunState(state) {
+  runState = state;
+  const busy = state !== "idle";
+  runButton.classList.toggle("stop", busy);
+  runButton.disabled = state === "starting";
+  runLabel.textContent =
+    state === "starting" ? "Starting..." : busy ? "Stop" : "Run";
+}
+
 function connectToProject(id) {
   projectId = id;
   socket = io({ auth: { projectId } });
@@ -40,7 +110,10 @@ function connectToProject(id) {
     saveStatus.textContent = "Loading project...";
   });
 
-  socket.on("project-state", ({ code }) => {
+  socket.on("project-state", ({ name, code, isOwner }) => {
+    showProjectName(name);
+    projectName.readOnly = !isOwner;
+    projectName.title = isOwner ? "Rename project" : "Only the owner can rename this project";
     applyingRemoteChange = true;
     editor.dispatch({
       changes: { from: 0, to: editor.state.doc.length, insert: code },
@@ -60,39 +133,138 @@ function connectToProject(id) {
     saveStatus.textContent = "Updated by a collaborator";
   });
 
+  socket.on("project-renamed", (name) => {
+    showProjectName(name);
+  });
+
+  socket.on("project-deleted", () => {
+    window.location.replace("/");
+  });
+
   socket.on("project-saved", () => {
     saveStatus.textContent = "All changes saved";
   });
 
-  socket.on("connect_error", () => {
+  socket.on("run-started", () => {
+    setRunState("running");
+    terminal.focus();
+  });
+
+  socket.on("run-output", (chunk) => {
+    terminal.write(new Uint8Array(chunk));
+  });
+
+  socket.on("run-exit", ({ exitCode, reason }) => {
+    setRunState("idle");
+    const detail = reason ? `${reason}` : `Process exited with code ${exitCode}`;
+    const color = exitCode === 0 && !reason ? "2" : "33";
+    terminal.write(`\r\n\x1b[${color}m[${detail}]\x1b[0m\r\n`);
+  });
+
+  socket.on("run-error", (message) => {
+    setRunState("idle");
+    terminal.write(`\x1b[31m${message}\x1b[0m\r\n`);
+  });
+
+  socket.on("connect_error", (error) => {
+    if (error.message === "Not logged in") redirectToLogin();
     saveStatus.textContent = "Project unavailable";
   });
 
   socket.on("disconnect", () => {
     saveStatus.textContent = "Offline";
+    if (runState !== "idle") {
+      setRunState("idle");
+      terminal.write("\r\n\x1b[33m[Connection lost]\x1b[0m\r\n");
+    }
   });
 }
 
 async function createProject() {
   const response = await fetch("/api/projects", { method: "POST" });
+  if (response.status === 401) return redirectToLogin();
   if (!response.ok) throw new Error("Could not create project");
   const project = await response.json();
   window.location.assign(`/p/${project.id}`);
 }
 
-const projectMatch = window.location.pathname.match(
-  /^\/p\/([A-Za-z0-9_-]{21})\/?$/,
-);
-if (projectMatch) {
-  connectToProject(projectMatch[1]);
-} else {
-  saveStatus.textContent = "Creating project...";
-  createProject().catch(() => {
-    saveStatus.textContent = "Could not create project";
-  });
+function redirectToLogin() {
+  const next = encodeURIComponent(window.location.pathname);
+  window.location.assign(`/login.html?next=${next}`);
 }
 
-document.getElementById("run-btn").addEventListener("click", runCode);
+async function init() {
+  const response = await fetch("/api/auth/me");
+  if (response.status === 401) return redirectToLogin();
+  if (!response.ok) throw new Error("Could not load account");
+  const { username } = await response.json();
+  document.getElementById("user-name").textContent = username;
+
+  const projectMatch = window.location.pathname.match(
+    /^\/p\/([A-Za-z0-9_-]{21})\/?$/,
+  );
+  if (projectMatch) {
+    connectToProject(projectMatch[1]);
+  } else {
+    window.location.replace("/");
+  }
+}
+
+init().catch(() => {
+  saveStatus.textContent = "Could not reach the server";
+});
+
+function showProjectName(name) {
+  if (document.activeElement !== projectName) projectName.value = name;
+  projectName.dataset.saved = name;
+  document.title = `${name} · Rustlit`;
+}
+
+function commitRename() {
+  const name = projectName.value.trim();
+  if (!name || name === projectName.dataset.saved) {
+    projectName.value = projectName.dataset.saved ?? "";
+    return;
+  }
+  socket?.emit("project-rename", name);
+}
+
+projectName.addEventListener("keydown", (event) => {
+  if (event.key === "Enter") projectName.blur();
+  if (event.key === "Escape") {
+    projectName.value = projectName.dataset.saved ?? "";
+    projectName.blur();
+  }
+});
+projectName.addEventListener("blur", commitRename);
+
+function toggleRun() {
+  if (!socket?.connected) return;
+  if (runState === "running") {
+    socket.emit("run-stop");
+    return;
+  }
+  if (runState !== "idle") return;
+
+  window.clearTimeout(saveTimer);
+  const code = editor.state.doc.toString();
+  socket.emit("code-update", code);
+
+  setRunState("starting");
+  terminal.reset();
+  printSystem("Compiling main.rs...");
+  fitAddon.fit();
+  socket.emit("run-start", { code, cols: terminal.cols, rows: terminal.rows });
+}
+
+runButton.addEventListener("click", toggleRun);
+window.addEventListener("keydown", (event) => {
+  if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+    event.preventDefault();
+    toggleRun();
+  }
+});
+
 document.getElementById("new-project").addEventListener("click", () => {
   saveStatus.textContent = "Creating project...";
   createProject().catch(() => {
@@ -103,18 +275,23 @@ document
   .getElementById("share-project")
   .addEventListener("click", async (event) => {
     if (!projectId) return;
+    const button = event.currentTarget;
     try {
       await navigator.clipboard.writeText(window.location.href);
-      event.currentTarget.textContent = "Copied";
+      button.textContent = "Copied";
       window.setTimeout(() => {
-        event.currentTarget.textContent = "Copy link";
+        button.textContent = "Copy link";
       }, 1500);
     } catch {
       saveStatus.textContent = "Clipboard unavailable";
     }
   });
+document.getElementById("logout").addEventListener("click", async () => {
+  await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
+  window.location.assign("/login.html");
+});
 document.getElementById("clear-output").addEventListener("click", () => {
-  outputContent.replaceChildren();
+  terminal.clear();
 });
 
 function scheduleSave() {
@@ -130,60 +307,4 @@ function updateCursorPosition() {
   const line = editor.state.doc.lineAt(from);
   document.getElementById("cursor-position").textContent =
     `Ln ${line.number}, Col ${from - line.from + 1}`;
-}
-
-function runCode() {
-  outputContent.replaceChildren();
-  appendOutput("Running main.js...", "system");
-  sandbox.srcdoc = `<!doctype html><script>
-    window.addEventListener('message', (event) => {
-      if (event.source !== parent || !event.data || event.data.type !== 'run') return;
-      const send = (method, values) => parent.postMessage({ type: 'console', method, values }, '*');
-      const runtimeConsole = {
-        log: (...values) => send('log', values),
-        info: (...values) => send('info', values),
-        warn: (...values) => send('warn', values),
-        error: (...values) => send('error', values),
-      };
-      try {
-        new Function('console', event.data.code)(runtimeConsole);
-        parent.postMessage({ type: 'complete' }, '*');
-      } catch (error) {
-        send('error', [error && error.stack ? error.stack : String(error)]);
-      }
-    });
-    parent.postMessage({ type: 'ready' }, '*');
-  </script>`;
-}
-
-window.addEventListener("message", (event) => {
-  if (event.source !== sandbox.contentWindow || !event.data) return;
-  if (event.data.type === "ready") {
-    sandbox.contentWindow.postMessage(
-      { type: "run", code: editor.state.doc.toString() },
-      "*",
-    );
-  } else if (event.data.type === "console") {
-    const text = event.data.values.map(formatValue).join(" ");
-    appendOutput(text, event.data.method);
-  } else if (event.data.type === "complete") {
-    appendOutput("Process finished", "system");
-  }
-});
-
-function formatValue(value) {
-  if (typeof value === "string") return value;
-  try {
-    return JSON.stringify(value) ?? String(value);
-  } catch {
-    return String(value);
-  }
-}
-
-function appendOutput(text, type) {
-  const row = document.createElement("div");
-  row.className = `output-line ${type}`;
-  row.textContent = text;
-  outputContent.append(row);
-  outputContent.scrollTop = outputContent.scrollHeight;
 }
