@@ -3,11 +3,14 @@ import "@xterm/xterm/css/xterm.css";
 import { io } from "socket.io-client";
 import { basicSetup, EditorView } from "codemirror";
 import { Compartment } from "@codemirror/state";
-import { rust } from "@codemirror/lang-rust";
+import { rust, rustLanguage } from "@codemirror/lang-rust";
 import { oneDark } from "@codemirror/theme-one-dark";
 import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
 import { WebLinksAddon } from "@xterm/addon-web-links";
+import { keymap } from "@codemirror/view";
+import { indentWithTab } from "@codemirror/commands";
+import { completeAnyWord } from "@codemirror/autocomplete";
 
 let socket;
 let projectId;
@@ -24,7 +27,9 @@ const editor = new EditorView({
   doc: "",
   extensions: [
     basicSetup,
+    keymap.of([indentWithTab]),
     rust(),
+    rustLanguage.data.of({ autocomplete: completeAnyWord }),
     oneDark,
     EditorView.lineWrapping,
     editable.of(EditorView.editable.of(false)),
@@ -113,7 +118,9 @@ function connectToProject(id) {
   socket.on("project-state", ({ name, code, isOwner }) => {
     showProjectName(name);
     projectName.readOnly = !isOwner;
-    projectName.title = isOwner ? "Rename project" : "Only the owner can rename this project";
+    projectName.title = isOwner
+      ? "Rename project"
+      : "Only the owner can rename this project";
     applyingRemoteChange = true;
     editor.dispatch({
       changes: { from: 0, to: editor.state.doc.length, insert: code },
@@ -156,7 +163,9 @@ function connectToProject(id) {
 
   socket.on("run-exit", ({ exitCode, reason }) => {
     setRunState("idle");
-    const detail = reason ? `${reason}` : `Process exited with code ${exitCode}`;
+    const detail = reason
+      ? `${reason}`
+      : `Process exited with code ${exitCode}`;
     const color = exitCode === 0 && !reason ? "2" : "33";
     terminal.write(`\r\n\x1b[${color}m[${detail}]\x1b[0m\r\n`);
   });

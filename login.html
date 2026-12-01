@@ -10,15 +10,26 @@
     <main class="auth-page">
       <div class="auth-card">
         <div class="brand auth-brand" aria-label="Rustlit">
-          <span class="brand-mark">R</span>
           <span class="brand-name">rustlit</span>
         </div>
 
         <div class="auth-tabs" role="tablist">
-          <button id="tab-login" class="auth-tab active" type="button" role="tab" aria-selected="true">
+          <button
+            id="tab-login"
+            class="auth-tab active"
+            type="button"
+            role="tab"
+            aria-selected="true"
+          >
             Sign in
           </button>
-          <button id="tab-register" class="auth-tab" type="button" role="tab" aria-selected="false">
+          <button
+            id="tab-register"
+            class="auth-tab"
+            type="button"
+            role="tab"
+            aria-selected="false"
+          >
             Create account
           </button>
         </div>
@@ -51,7 +62,8 @@
             />
           </label>
           <p id="auth-hint" class="auth-hint" hidden>
-            3-32 characters (letters, numbers, _ or -). Password at least 8 characters.
+            3-32 characters (letters, numbers, _ or -). Password at least 8
+            characters.
           </p>
           <p id="auth-error" class="auth-error" role="alert" hidden></p>
           <button id="auth-submit" class="run-button auth-submit" type="submit">

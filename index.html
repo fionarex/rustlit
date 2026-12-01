@@ -11,13 +11,14 @@
       <header class="topbar">
         <div class="topbar-left">
           <a class="brand" href="/" aria-label="Rustlit: my projects">
-            <span class="brand-mark">R</span>
             <span class="brand-name">rustlit</span>
           </a>
         </div>
         <div class="topbar-actions">
           <span id="user-name" class="user-name"></span>
-          <button id="logout" class="ghost-button" type="button">Log out</button>
+          <button id="logout" class="ghost-button" type="button">
+            Log out
+          </button>
         </div>
       </header>
 
@@ -56,6 +57,17 @@
         <div id="empty-state" class="empty-state" hidden></div>
       </main>
     </div>
+    <dialog
+      id="template-dialog"
+      class="template-dialog"
+      aria-labelledby="template-title"
+    >
+      <form method="dialog" class="template-dialog-header">
+        <h2 id="template-title">Start from a template</h2>
+        <button class="ghost-button small" value="cancel">Close</button>
+      </form>
+      <ul id="template-list" class="template-list"></ul>
+    </dialog>
 
     <script type="module" src="/src/projects.js"></script>
   </body>

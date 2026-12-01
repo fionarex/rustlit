@@ -6,8 +6,11 @@ const sort = document.getElementById("sort");
 const count = document.getElementById("project-count");
 const emptyState = document.getElementById("empty-state");
 const newProjectButton = document.getElementById("new-project");
+const templateDialog = document.getElementById("template-dialog");
+const templateList = document.getElementById("template-list");
 const SORT_KEY = "rustlit.projectSort";
 let projects = [];
+let templatesLoaded = false;
 
 const sorters = {
   updated: (a, b) => b.updatedAt - a.updatedAt,
@@ -16,17 +19,25 @@ const sorters = {
   "name-asc": (a, b) => compareNames(a, b),
   "name-desc": (a, b) => compareNames(b, a),
 };
-const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
-const compareNames = (a, b) => collator.compare(a.name, b.name) || b.updatedAt - a.updatedAt;
+const collator = new Intl.Collator(undefined, {
+  numeric: true,
+  sensitivity: "base",
+});
+const compareNames = (a, b) =>
+  collator.compare(a.name, b.name) || b.updatedAt - a.updatedAt;
 
-const parseTimestamp = (value) => (value ? Date.parse(`${value.replace(" ", "T")}Z`) : 0);
+const parseTimestamp = (value) =>
+  value ? Date.parse(`${value.replace(" ", "T")}Z`) : 0;
 
 function redirectToLogin() {
   window.location.assign(`/login.html?next=${encodeURIComponent("/")}`);
 }
 
 async function load() {
-  const [me, response] = await Promise.all([fetch("/api/auth/me"), fetch("/api/projects")]);
+  const [me, response] = await Promise.all([
+    fetch("/api/auth/me"),
+    fetch("/api/projects"),
+  ]);
   if (me.status === 401 || response.status === 401) return redirectToLogin();
   if (!me.ok || !response.ok) throw new Error("Could not load projects");
 
@@ -72,7 +83,7 @@ function showEmpty(message, actionLabel) {
     button.className = "run-button";
     button.type = "button";
     button.textContent = actionLabel;
-    button.addEventListener("click", createProject);
+    button.addEventListener("click", openTemplatePicker);
     emptyState.append(button);
   }
   emptyState.hidden = false;
@@ -112,6 +123,44 @@ function renderProject(project) {
   return item;
 }
 
+function renderTemplate(template) {
+  const item = document.createElement("li");
+  const button = document.createElement("button");
+  button.className = "template-card";
+  button.type = "button";
+
+  const name = document.createElement("span");
+  name.className = "template-card-name";
+  name.textContent = template.name;
+
+  const description = document.createElement("span");
+  description.className = "template-card-description";
+  description.textContent = template.description;
+
+  const preview = document.createElement("span");
+  preview.className = "project-card-preview";
+  preview.textContent = previewLines(template.code);
+
+  button.append(name, description, preview);
+  button.addEventListener("click", () => createProject(template.id));
+  item.append(button);
+  return item;
+}
+
+async function openTemplatePicker() {
+  if (!templatesLoaded) {
+    const response = await fetch("/api/templates").catch(() => null);
+    if (!response?.ok) {
+      count.textContent = "Could not load templates. Please try again.";
+      return;
+    }
+    const { templates } = await response.json();
+    templateList.replaceChildren(...templates.map(renderTemplate));
+    templatesLoaded = true;
+  }
+  templateDialog.showModal();
+}
+
 function previewLines(code) {
   const lines = code.split("\n").filter((line) => line.trim());
   return lines.slice(0, 4).join("\n") || "(empty)";
@@ -130,7 +179,8 @@ function relativeTime(timestamp) {
     ["minute", 60],
   ];
   for (const [unit, size] of units) {
-    if (Math.abs(seconds) >= size) return format.format(Math.round(seconds / size), unit);
+    if (Math.abs(seconds) >= size)
+      return format.format(Math.round(seconds / size), unit);
   }
   return "just now";
 }
@@ -139,23 +189,31 @@ function formatDate(timestamp) {
   return timestamp ? new Date(timestamp).toLocaleString() : "unknown";
 }
 
-async function createProject() {
+async function createProject(templateId) {
   newProjectButton.disabled = true;
   try {
-    const response = await fetch("/api/projects", { method: "POST" });
+    const response = await fetch("/api/projects", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ template: templateId }),
+    });
     if (response.status === 401) return redirectToLogin();
     if (!response.ok) throw new Error();
     const { id } = await response.json();
     window.location.assign(`/p/${id}`);
   } catch {
+    templateDialog.close();
     count.textContent = "Could not create a project. Please try again.";
     newProjectButton.disabled = false;
   }
 }
 
 async function deleteProject(project) {
-  if (!window.confirm(`Delete “${project.name}”? This can't be undone.`)) return;
-  const response = await fetch(`/api/projects/${project.id}`, { method: "DELETE" });
+  if (!window.confirm(`Delete “${project.name}”? This can't be undone.`))
+    return;
+  const response = await fetch(`/api/projects/${project.id}`, {
+    method: "DELETE",
+  });
   if (response.status === 401) return redirectToLogin();
   if (response.ok || response.status === 404) {
     projects = projects.filter((other) => other.id !== project.id);
@@ -177,7 +235,7 @@ sort.addEventListener("change", () => {
   } catch {}
   render();
 });
-newProjectButton.addEventListener("click", createProject);
+newProjectButton.addEventListener("click", openTemplatePicker);
 document.getElementById("logout").addEventListener("click", async () => {
   await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
   window.location.assign("/login.html");

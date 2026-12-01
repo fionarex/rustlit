@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { existsSync } from "node:fs";
 import { checkRunnerSetup, killAllRuns, startRun } from "./runner.js";
 import { createAuth } from "./auth.js";
+import { TEMPLATES } from "./templates.js";
 
 const PORT = Number(process.env.PORT || 3000);
 const HOST = process.env.HOST || "0.0.0.0";
@@ -31,9 +32,12 @@ database.exec(`
   )
 `);
 const projectColumns = database.prepare("PRAGMA table_info(projects)").all();
-const hasColumn = (name) => projectColumns.some((column) => column.name === name);
+const hasColumn = (name) =>
+  projectColumns.some((column) => column.name === name);
 if (!hasColumn("owner_id")) {
-  database.exec("ALTER TABLE projects ADD COLUMN owner_id INTEGER REFERENCES users(id)");
+  database.exec(
+    "ALTER TABLE projects ADD COLUMN owner_id INTEGER REFERENCES users(id)",
+  );
 }
 if (!hasColumn("name")) {
   database.exec(
@@ -42,22 +46,14 @@ if (!hasColumn("name")) {
 }
 if (!hasColumn("created_at")) {
   database.exec("ALTER TABLE projects ADD COLUMN created_at TEXT");
-  database.exec("UPDATE projects SET created_at = updated_at WHERE created_at IS NULL");
+  database.exec(
+    "UPDATE projects SET created_at = updated_at WHERE created_at IS NULL",
+  );
 }
-database.exec("CREATE INDEX IF NOT EXISTS projects_owner ON projects(owner_id)");
+database.exec(
+  "CREATE INDEX IF NOT EXISTS projects_owner ON projects(owner_id)",
+);
 
-const defaultCode = `use std::io::{self, Write};
-
-fn main() {
-    print!("What's your name? ");
-    io::stdout().flush().unwrap();
-
-    let mut name = String::new();
-    io::stdin().read_line(&mut name).unwrap();
-
-    println!("Hello, {}! Welcome to Rustlit.", name.trim());
-}
-`;
 const getProject = database.prepare(
   "SELECT name, code, owner_id, updated_at FROM projects WHERE id = ?",
 );
@@ -93,9 +89,21 @@ app.get("/healthz", (_request, response) => {
   response.json({ ok: true });
 });
 
+app.get("/api/templates", (_request, response) => {
+  response.json({ templates: TEMPLATES });
+});
+
 app.post("/api/projects", auth.requireUser, (request, response) => {
+  const template =
+    TEMPLATES.find((option) => option.id === request.body?.template) ??
+    TEMPLATES[0];
   const projectId = nanoid();
-  insertProject.run(projectId, DEFAULT_PROJECT_NAME, defaultCode, request.user.id);
+  insertProject.run(
+    projectId,
+    DEFAULT_PROJECT_NAME,
+    template.code,
+    request.user.id,
+  );
   response.status(201).json({ id: projectId });
 });
 
@@ -103,17 +111,21 @@ app.get("/api/projects", auth.requireUser, (request, response) => {
   response.json({ projects: listProjects.all(request.user.id) });
 });
 
-app.delete("/api/projects/:projectId", auth.requireUser, (request, response) => {
-  const { projectId } = request.params;
-  const result = deleteProject.run(projectId, request.user.id);
-  if (result.changes === 0) {
-    response.status(404).json({ error: "Project not found" });
-    return;
-  }
-  io.to(projectId).emit("project-deleted");
-  io.in(projectId).disconnectSockets(true);
-  response.status(204).end();
-});
+app.delete(
+  "/api/projects/:projectId",
+  auth.requireUser,
+  (request, response) => {
+    const { projectId } = request.params;
+    const result = deleteProject.run(projectId, request.user.id);
+    if (result.changes === 0) {
+      response.status(404).json({ error: "Project not found" });
+      return;
+    }
+    io.to(projectId).emit("project-deleted");
+    io.in(projectId).disconnectSockets(true);
+    response.status(204).end();
+  },
+);
 
 if (existsSync(DIST_DIR)) {
   app.use(express.static(DIST_DIR, { index: "index.html" }));
@@ -141,7 +153,8 @@ const io = new Server(httpServer, {
 const lastRunAt = new Map();
 setInterval(() => {
   const cutoff = Date.now() - RUN_COOLDOWN_MS;
-  for (const [userId, time] of lastRunAt) if (time <= cutoff) lastRunAt.delete(userId);
+  for (const [userId, time] of lastRunAt)
+    if (time <= cutoff) lastRunAt.delete(userId);
 }, 60_000).unref();
 
 io.use((socket, next) => {
@@ -234,7 +247,8 @@ io.on("connection", (socket) => {
   });
 
   socket.on("run-input", (data) => {
-    if (typeof data === "string" && data.length <= 64_000) currentRun?.write(data);
+    if (typeof data === "string" && data.length <= 64_000)
+      currentRun?.write(data);
   });
 
   socket.on("run-resize", (size) => {

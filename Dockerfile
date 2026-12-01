@@ -16,7 +16,7 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --ignore-scripts && npm cache clean --force
 
-COPY src/server.js src/runner.js src/auth.js ./src/
+COPY src/server.js src/runner.js src/auth.js src/templates.js ./src/
 COPY --from=build /app/dist ./dist
 
 RUN mkdir -p /data && chown node:node /data
