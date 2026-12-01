@@ -11,6 +11,7 @@ import { WebLinksAddon } from "@xterm/addon-web-links";
 import { keymap } from "@codemirror/view";
 import { indentWithTab } from "@codemirror/commands";
 import { completeAnyWord } from "@codemirror/autocomplete";
+import { loadSettings } from "./settings-store.js";
 
 let socket;
 let projectId;
@@ -23,6 +24,56 @@ let applyingRemoteChange = false;
 let saveTimer;
 let runState = "idle";
 
+const DARK_TERMINAL_THEME = {
+  background: "#0d1117",
+  foreground: "#c9d4e0",
+  cursor: "#f97316",
+  cursorAccent: "#0d1117",
+  selectionBackground: "#264f78",
+  black: "#484f58",
+  red: "#ff7b72",
+  green: "#3fb950",
+  yellow: "#d29922",
+  blue: "#58a6ff",
+  magenta: "#bc8cff",
+  cyan: "#39c5cf",
+  white: "#b1bac4",
+  brightBlack: "#6e7681",
+  brightRed: "#ffa198",
+  brightGreen: "#56d364",
+  brightYellow: "#e3b341",
+  brightBlue: "#79c0ff",
+  brightMagenta: "#d2a8ff",
+  brightCyan: "#56d4dd",
+  brightWhite: "#f0f6fc",
+};
+
+const LIGHT_TERMINAL_THEME = {
+  background: "#f6f8fa",
+  foreground: "#1f2328",
+  cursor: "#f97316",
+  cursorAccent: "#f6f8fa",
+  selectionBackground: "#b6d6fd",
+  black: "#24292f",
+  red: "#cf222e",
+  green: "#116329",
+  yellow: "#4d2d00",
+  blue: "#0969da",
+  magenta: "#8250df",
+  cyan: "#1b7c83",
+  white: "#6e7781",
+  brightBlack: "#57606a",
+  brightRed: "#a40e26",
+  brightGreen: "#1a7f37",
+  brightYellow: "#633c01",
+  brightBlue: "#218bff",
+  brightMagenta: "#a475f9",
+  brightCyan: "#3192aa",
+  brightWhite: "#8c959f",
+};
+
+const darkMode = loadSettings().theme === "dark";
+
 const editor = new EditorView({
   doc: "",
   extensions: [
@@ -30,7 +81,7 @@ const editor = new EditorView({
     keymap.of([indentWithTab]),
     rust(),
     rustLanguage.data.of({ autocomplete: completeAnyWord }),
-    oneDark,
+    darkMode ? oneDark : [],
     EditorView.lineWrapping,
     editable.of(EditorView.editable.of(false)),
     EditorView.updateListener.of((update) => {
@@ -52,29 +103,7 @@ const terminal = new Terminal({
   fontSize: 13,
   lineHeight: 1.25,
   scrollback: 5000,
-  theme: {
-    background: "#0d1117",
-    foreground: "#c9d4e0",
-    cursor: "#f97316",
-    cursorAccent: "#0d1117",
-    selectionBackground: "#264f78",
-    black: "#484f58",
-    red: "#ff7b72",
-    green: "#3fb950",
-    yellow: "#d29922",
-    blue: "#58a6ff",
-    magenta: "#bc8cff",
-    cyan: "#39c5cf",
-    white: "#b1bac4",
-    brightBlack: "#6e7681",
-    brightRed: "#ffa198",
-    brightGreen: "#56d364",
-    brightYellow: "#e3b341",
-    brightBlue: "#79c0ff",
-    brightMagenta: "#d2a8ff",
-    brightCyan: "#56d4dd",
-    brightWhite: "#f0f6fc",
-  },
+  theme: darkMode ? DARK_TERMINAL_THEME : LIGHT_TERMINAL_THEME,
 });
 const fitAddon = new FitAddon();
 terminal.loadAddon(fitAddon);

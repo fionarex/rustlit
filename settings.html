@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Settings - Rustlit</title>
+    <style>
+      html {
+        background: #0d1117;
+        color-scheme: dark;
+      }
+      html[data-theme="light"] {
+        background: #f6f8fa;
+        color-scheme: light;
+      }
+    </style>
+    <script>
+      try {
+        document.documentElement.dataset.theme = JSON.parse(
+          localStorage.getItem("rustlit.settings"),
+        ).theme;
+      } catch {}
+    </script>
+  </head>
+  <body>
+    <div class="dashboard">
+      <header class="topbar">
+        <div class="topbar-left">
+          <a class="brand" href="/" aria-label="Rustlit: my projects">
+            <span class="brand-name">rustlit</span>
+          </a>
+        </div>
+        <div class="topbar-actions">
+          <span id="user-name" class="user-name"></span>
+          <a class="ghost-button" href="/">Projects</a>
+          <button id="logout" class="ghost-button" type="button">
+            Log out
+          </button>
+        </div>
+      </header>
+
+      <main class="dashboard-main settings-main">
+        <div class="dashboard-heading">
+          <h1>Settings</h1>
+          <span
+            id="settings-status"
+            class="settings-status"
+            role="status"
+          ></span>
+        </div>
+
+        <form id="settings-form" class="settings-card">
+          <fieldset class="settings-row">
+            <legend>Theme</legend>
+            <div class="segmented">
+              <label
+                ><input type="radio" name="theme" value="dark" />Dark</label
+              >
+              <label
+                ><input type="radio" name="theme" value="light" />Light</label
+              >
+            </div>
+          </fieldset>
+
+          <label class="settings-row">
+            <span>Editor font</span>
+            <select id="font" name="font"></select>
+          </label>
+
+          <label class="settings-row">
+            <span>Font size: <output id="font-size-value"></output></span>
+            <input id="font-size" name="fontSize" type="range" step="1" />
+          </label>
+
+          <pre class="settings-preview">
+fn main() {
+    let name = "Rustlit";
+    println!("Hello, {}!", name); // 0O 1l ->
+}</pre
+          >
+        </form>
+      </main>
+    </div>
+
+    <script type="module" src="/src/settings.js"></script>
+  </body>
+</html>

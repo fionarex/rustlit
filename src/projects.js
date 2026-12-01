@@ -1,4 +1,5 @@
 import "./style.css";
+import { loadSettings } from "./settings-store.js";
 
 const list = document.getElementById("project-list");
 const search = document.getElementById("search");
@@ -241,6 +242,7 @@ document.getElementById("logout").addEventListener("click", async () => {
   window.location.assign("/login.html");
 });
 
+loadSettings();
 load().catch(() => {
   count.textContent = "Could not reach the server.";
 });
