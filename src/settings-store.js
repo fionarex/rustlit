@@ -22,14 +22,14 @@ export const FONTS = {
 export const FONT_SIZE_RANGE = { min: 10, max: 24 };
 
 const DEFAULT_SETTINGS = {
-  theme: "dark",
+  theme: "system",
   font: "jetbrains-mono",
   fontSize: 14,
 };
 const STORAGE_KEY = "rustlit.settings";
 
 const RULES = {
-  theme: (value) => value === "dark" || value === "light",
+  theme: (value) => value === "system" || value === "light" || value === "dark",
   font: (value) => typeof value === "string" && Object.hasOwn(FONTS, value),
   fontSize: (value) =>
     Number.isInteger(value) &&
@@ -47,9 +47,17 @@ function withDefaults(saved) {
 
 function applySettings(settings) {
   const root = document.documentElement;
-  root.dataset.theme = settings.theme;
+  if (settings.theme === "system") delete root.dataset.theme;
+  else root.dataset.theme = settings.theme;
   root.style.setProperty("--editor-font", FONTS[settings.font].family);
   root.style.setProperty("--editor-font-size", `${settings.fontSize}px`);
+}
+
+export function isDarkMode(settings) {
+  if (settings.theme === "system") {
+    return window.matchMedia("(prefers-color-scheme: dark)").matches;
+  }
+  return settings.theme === "dark";
 }
 
 export function loadSettings() {

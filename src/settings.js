@@ -1,4 +1,3 @@
-import "./style.css";
 import {
   FONTS,
   FONT_SIZE_RANGE,

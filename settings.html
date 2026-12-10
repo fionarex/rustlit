@@ -4,23 +4,16 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Settings - Rustlit</title>
-    <style>
-      html {
-        background: #0d1117;
-        color-scheme: dark;
-      }
-      html[data-theme="light"] {
-        background: #f6f8fa;
-        color-scheme: light;
-      }
-    </style>
     <script>
       try {
-        document.documentElement.dataset.theme = JSON.parse(
+        const theme = JSON.parse(
           localStorage.getItem("rustlit.settings"),
         ).theme;
+        if (theme === "light" || theme === "dark")
+          document.documentElement.dataset.theme = theme;
       } catch {}
     </script>
+    <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
     <div class="dashboard">
@@ -54,10 +47,13 @@
             <legend>Theme</legend>
             <div class="segmented">
               <label
-                ><input type="radio" name="theme" value="dark" />Dark</label
+                ><input type="radio" name="theme" value="system" />System</label
               >
               <label
                 ><input type="radio" name="theme" value="light" />Light</label
+              >
+              <label
+                ><input type="radio" name="theme" value="dark" />Dark</label
               >
             </div>
           </fieldset>

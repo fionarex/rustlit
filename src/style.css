@@ -1,43 +1,37 @@
+/* Each color is light-dark(light value, dark value). The browser picks one
+   based on color-scheme: "light dark" follows the computer's setting, and
+   data-theme on <html> (set by the head script) forces one of them. */
 :root {
-  --bg: #0d1117;
-  --panel: #151b23;
-  --panel-raised: #1c232d;
-  --editor-bg: #282c34;
-  --border: #262f3b;
-  --border-strong: #3a4554;
-  --grid-line: #ffffff12;
-  --text: #e6edf3;
-  --muted: #8b98a8;
+  --bg: light-dark(#f6f8fa, #0d1117);
+  --panel: light-dark(#ffffff, #151b23);
+  --panel-raised: light-dark(#eef1f5, #1c232d);
+  --editor-bg: light-dark(#ffffff, #282c34);
+  --border: light-dark(#d8dee4, #262f3b);
+  --border-strong: light-dark(#b6c0ca, #3a4554);
+  --grid-line: light-dark(#0000000f, #ffffff12);
+  --text: light-dark(#1f2328, #e6edf3);
+  --muted: light-dark(#59636e, #8b98a8);
   --accent: #f97316;
-  --success: #3fb950;
-  --warn: #d29922;
-  --error: #f85149;
+  --success: light-dark(#1a7f37, #3fb950);
+  --warn: light-dark(#9a6700, #d29922);
+  --error: light-dark(#cf222e, #f85149);
   --mono:
     "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
 
   --gradient: linear-gradient(90deg, #f97316, #ec4899);
 
-  color-scheme: dark;
+  color-scheme: light dark;
   font-family: Inter, "Segoe UI", system-ui, sans-serif;
   color: var(--text);
   background: var(--bg);
 }
 
-[data-theme="light"] {
-  --bg: #f6f8fa;
-  --panel: #ffffff;
-  --panel-raised: #eef1f5;
-  --editor-bg: #ffffff;
-  --border: #d8dee4;
-  --border-strong: #b6c0ca;
-  --grid-line: #0000000f;
-  --text: #1f2328;
-  --muted: #59636e;
-  --success: #1a7f37;
-  --warn: #9a6700;
-  --error: #cf222e;
-
+:root[data-theme="light"] {
   color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
 }
 
 * {
@@ -285,13 +279,8 @@ button {
 }
 
 .file-badge.rs {
-  background: #3d1f0c;
-  color: #f97316;
-}
-
-[data-theme="light"] .file-badge.rs {
-  background: #ffedd5;
-  color: #c2410c;
+  background: light-dark(#ffedd5, #3d1f0c);
+  color: light-dark(#c2410c, #f97316);
 }
 
 .main-area {
@@ -876,7 +865,7 @@ button {
 
 .segmented {
   display: inline-grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
   width: max-content;
   padding: 3px;
   border: 1px solid var(--border);
@@ -886,7 +875,7 @@ button {
 
 .segmented label {
   position: relative;
-  padding: 6px 18px;
+  padding: 6px 16px;
   border-radius: 6px;
   color: var(--muted);
   font-size: 0.85rem;

@@ -1,5 +1,3 @@
-import "./style.css";
-
 const form = document.getElementById("auth-form");
 const username = document.getElementById("username");
 const password = document.getElementById("password");
@@ -24,7 +22,8 @@ function setMode(newMode) {
     tab.setAttribute("aria-selected", String(name === mode));
   }
   submit.textContent = mode === "login" ? "Sign in" : "Create account";
-  password.autocomplete = mode === "login" ? "current-password" : "new-password";
+  password.autocomplete =
+    mode === "login" ? "current-password" : "new-password";
   hint.hidden = mode === "login";
   errorBox.hidden = true;
 }
@@ -40,7 +39,10 @@ form.addEventListener("submit", async (event) => {
     const response = await fetch(`/api/auth/${mode}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username: username.value, password: password.value }),
+      body: JSON.stringify({
+        username: username.value,
+        password: password.value,
+      }),
     });
     if (response.ok) {
       window.location.assign(nextPath());

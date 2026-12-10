@@ -1,4 +1,3 @@
-import "./style.css";
 import "@xterm/xterm/css/xterm.css";
 import { io } from "socket.io-client";
 import { basicSetup, EditorView } from "codemirror";
@@ -11,7 +10,7 @@ import { WebLinksAddon } from "@xterm/addon-web-links";
 import { keymap } from "@codemirror/view";
 import { indentWithTab } from "@codemirror/commands";
 import { completeAnyWord } from "@codemirror/autocomplete";
-import { loadSettings } from "./settings-store.js";
+import { isDarkMode, loadSettings } from "./settings-store.js";
 
 let socket;
 let projectId;
@@ -72,7 +71,7 @@ const LIGHT_TERMINAL_THEME = {
   brightWhite: "#8c959f",
 };
 
-const darkMode = loadSettings().theme === "dark";
+const darkMode = isDarkMode(loadSettings());
 
 const editor = new EditorView({
   doc: "",
